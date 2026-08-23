@@ -1,0 +1,735 @@
+<title>Recon Database Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<style>
+/* ── Tokens: light is the base, dark redefines only the values ───────── */
+:root{
+  --paper:      #EEF1F6;
+  --surface:    #FFFFFF;
+  --surface-2:  #F6F8FB;
+  --ink:        #131A24;
+  --ink-2:      #37445A;
+  --muted:      #69768A;
+  --rule:       #DBE1EA;
+  --rule-strong:#A9B4C4;
+  --accent:     #2B4ACB;
+  --accent-ink: #2B4ACB;
+  --accent-soft:#E3E8FA;
+  --on-accent:  #FFFFFF;
+  --ok:         #1B6E45;
+  --ok-soft:    #DEF0E6;
+  --warn:       #8A5B0C;
+  --warn-soft:  #FAEED4;
+  --crit:       #9C2A1D;
+  --crit-soft:  #F8E2DE;
+  --code-bg:    #F6F8FB;
+  --shadow:     0 1px 2px rgba(19,26,36,.06), 0 8px 24px -12px rgba(19,26,36,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:      #0D1219;
+    --surface:    #141C26;
+    --surface-2:  #19222E;
+    --ink:        #E7ECF4;
+    --ink-2:      #B4C0D0;
+    --muted:      #8593A6;
+    --rule:       #263140;
+    --rule-strong:#3C4B5F;
+    --accent:     #8AA0FF;
+    --accent-ink: #A9B9FF;
+    --accent-soft:#1D2740;
+    --on-accent:  #0D1219;
+    --ok:         #6FD3A0;
+    --ok-soft:    #142A20;
+    --warn:       #E4B860;
+    --warn-soft:  #2C2415;
+    --crit:       #F0917F;
+    --crit-soft:  #2E1A17;
+    --code-bg:    #10171F;
+    --shadow:     0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:      #0D1219;
+  --surface:    #141C26;
+  --surface-2:  #19222E;
+  --ink:        #E7ECF4;
+  --ink-2:      #B4C0D0;
+  --muted:      #8593A6;
+  --rule:       #263140;
+  --rule-strong:#3C4B5F;
+  --accent:     #8AA0FF;
+  --accent-ink: #A9B9FF;
+  --accent-soft:#1D2740;
+  --on-accent:  #0D1219;
+  --ok:         #6FD3A0;
+  --ok-soft:    #142A20;
+  --warn:       #E4B860;
+  --warn-soft:  #2C2415;
+  --crit:       #F0917F;
+  --crit-soft:  #2E1A17;
+  --code-bg:    #10171F;
+  --shadow:     0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+}
+
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"IBM Plex Serif", Georgia, "Times New Roman", serif;
+  font-size:16.5px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+
+.wrap{
+  max-width:880px;
+  margin:0 auto;
+  padding:0 24px 96px;
+}
+
+/* ── Masthead ─────────────────────────────────────────────────────────── */
+.masthead{
+  border-bottom:1px solid var(--rule);
+  padding:56px 0 28px;
+  margin-bottom:40px;
+}
+.eyebrow{
+  font-family:"IBM Plex Mono", ui-monospace, monospace;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--accent-ink);
+  margin:0 0 14px;
+}
+h1{
+  font-family:"IBM Plex Sans", system-ui, sans-serif;
+  font-weight:700;
+  font-size:clamp(30px, 5vw, 44px);
+  line-height:1.1;
+  letter-spacing:-.022em;
+  margin:0 0 14px;
+  text-wrap:balance;
+}
+.standfirst{
+  font-size:19px;
+  color:var(--ink-2);
+  margin:0;
+  max-width:66ch;
+}
+.meta{
+  display:flex; flex-wrap:wrap; gap:8px 22px;
+  margin-top:26px;
+  font-family:"IBM Plex Mono", ui-monospace, monospace;
+  font-size:12px;
+  color:var(--muted);
+}
+.meta b{ color:var(--ink-2); font-weight:500; }
+
+/* ── Typography ───────────────────────────────────────────────────────── */
+h2{
+  font-family:"IBM Plex Sans", system-ui, sans-serif;
+  font-weight:600;
+  font-size:26px;
+  letter-spacing:-.015em;
+  line-height:1.24;
+  margin:64px 0 6px;
+  padding-top:22px;
+  border-top:1px solid var(--rule);
+  text-wrap:balance;
+}
+h3{
+  font-family:"IBM Plex Sans", system-ui, sans-serif;
+  font-weight:600;
+  font-size:17.5px;
+  letter-spacing:-.008em;
+  margin:34px 0 6px;
+}
+p{ margin:0 0 16px; max-width:72ch; }
+.lede{ color:var(--ink-2); font-size:17.5px; max-width:68ch; }
+a{ color:var(--accent-ink); text-decoration-thickness:1px; text-underline-offset:2px; }
+a:focus-visible, button:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+strong{ font-weight:600; }
+ul,ol{ max-width:72ch; padding-left:20px; margin:0 0 16px; }
+li{ margin-bottom:7px; }
+code{
+  font-family:"IBM Plex Mono", ui-monospace, monospace;
+  font-size:.86em;
+  background:var(--surface-2);
+  border:1px solid var(--rule);
+  border-radius:4px;
+  padding:1px 5px;
+}
+pre{
+  font-family:"IBM Plex Mono", ui-monospace, monospace;
+  font-size:13px;
+  line-height:1.6;
+  background:var(--code-bg);
+  border:1px solid var(--rule);
+  border-radius:8px;
+  padding:16px 18px;
+  overflow-x:auto;
+  margin:0 0 18px;
+  color:var(--ink);
+}
+pre code{ background:none; border:0; padding:0; font-size:inherit; }
+.cm{ color:var(--muted); }
+.kw{ color:var(--accent-ink); }
+
+/* ── Contents ─────────────────────────────────────────────────────────── */
+.toc{
+  background:var(--surface);
+  border:1px solid var(--rule);
+  border-radius:10px;
+  padding:20px 24px;
+  box-shadow:var(--shadow);
+  margin-bottom:8px;
+}
+.toc h4{
+  font-family:"IBM Plex Mono", ui-monospace, monospace;
+  font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin:0 0 12px; font-weight:500;
+}
+.toc ol{
+  list-style:none; padding:0; margin:0; max-width:none;
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(230px,1fr)); gap:2px 28px;
+  counter-reset:toc;
+}
+.toc li{
+  margin:0; counter-increment:toc;
+  font-family:"IBM Plex Sans", system-ui, sans-serif; font-size:14.5px;
+  display:flex; gap:10px; padding:4px 0;
+}
+.toc li::before{
+  content:counter(toc,decimal-leading-zero);
+  font-family:"IBM Plex Mono", monospace; font-size:11px;
+  color:var(--rule-strong); padding-top:3px;
+}
+.toc a{ text-decoration:none; color:var(--ink-2); }
+.toc a:hover{ color:var(--accent-ink); text-decoration:underline; }
+
+/* ── Figure / diagram ─────────────────────────────────────────────────── */
+figure{
+  margin:28px 0 30px;
+  background:var(--surface);
+  border:1px solid var(--rule);
+  border-radius:12px;
+  padding:22px 18px 14px;
+  box-shadow:var(--shadow);
+}
+.scroll{ overflow-x:auto; }
+figure svg{ display:block; width:100%; min-width:660px; height:auto; }
+figcaption{
+  font-family:"IBM Plex Sans", system-ui, sans-serif;
+  font-size:13px; color:var(--muted);
+  margin-top:14px; padding-top:12px; border-top:1px solid var(--rule);
+}
+.er-box{ fill:var(--surface-2); stroke:var(--rule-strong); }
+.er-box-key{ fill:var(--accent-soft); stroke:var(--accent); }
+.er-name{ font-family:"IBM Plex Mono", monospace; font-size:12.5px; font-weight:600; fill:var(--ink); }
+.er-role{ font-family:"IBM Plex Sans", sans-serif; font-size:10.5px; fill:var(--muted); }
+.er-line{ stroke:var(--rule-strong); stroke-width:1.4; fill:none; }
+.er-line-key{ stroke:var(--accent); stroke-width:1.6; fill:none; }
+.er-dash{ stroke:var(--rule-strong); stroke-width:1.3; fill:none; stroke-dasharray:4 4; }
+.er-card{ font-family:"IBM Plex Mono", monospace; font-size:9.5px; fill:var(--muted); }
+.er-dot{ fill:var(--accent); }
+
+/* ── Tables ───────────────────────────────────────────────────────────── */
+.tablewrap{ overflow-x:auto; margin:0 0 22px; }
+table{
+  border-collapse:collapse;
+  width:100%;
+  min-width:560px;
+  font-family:"IBM Plex Sans", system-ui, sans-serif;
+  font-size:14px;
+  background:var(--surface);
+  border:1px solid var(--rule);
+  border-radius:10px;
+}
+th{
+  text-align:left; font-weight:600; font-size:11px;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+  padding:11px 14px; border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+td{ padding:11px 14px; border-bottom:1px solid var(--rule); vertical-align:top; color:var(--ink-2); }
+tbody tr:last-child td{ border-bottom:0; }
+td code{ white-space:nowrap; }
+.num{ font-variant-numeric:tabular-nums; text-align:right; }
+
+/* ── Steps ────────────────────────────────────────────────────────────── */
+.steps{ counter-reset:step; list-style:none; padding:0; margin:26px 0 0; max-width:none; }
+.steps > li{
+  counter-increment:step;
+  position:relative;
+  padding:0 0 30px 58px;
+  margin:0;
+  border-left:1px solid var(--rule);
+}
+.steps > li:last-child{ border-left-color:transparent; padding-bottom:4px; }
+.steps > li::before{
+  content:counter(step);
+  position:absolute; left:-16px; top:-2px;
+  width:32px; height:32px; border-radius:50%;
+  background:var(--accent); color:var(--on-accent);
+  display:grid; place-items:center;
+  font-family:"IBM Plex Mono", monospace; font-size:13px; font-weight:600;
+}
+.steps h3{ margin:2px 0 8px; }
+.steps p:last-child, .steps pre:last-child{ margin-bottom:0; }
+
+/* ── Callouts ─────────────────────────────────────────────────────────── */
+.note{
+  border-left:3px solid var(--rule-strong);
+  background:var(--surface);
+  border-radius:0 8px 8px 0;
+  padding:15px 18px;
+  margin:0 0 20px;
+  font-size:15.5px;
+}
+.note p{ margin:0; max-width:68ch; }
+.note p + p{ margin-top:10px; }
+.note .tag{
+  display:inline-block;
+  font-family:"IBM Plex Mono", monospace;
+  font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+  margin-bottom:7px;
+}
+.note--warn{ border-left-color:var(--warn); background:var(--warn-soft); }
+.note--warn .tag{ color:var(--warn); }
+.note--ok{ border-left-color:var(--ok); background:var(--ok-soft); }
+.note--ok .tag{ color:var(--ok); }
+.note--crit{ border-left-color:var(--crit); background:var(--crit-soft); }
+.note--crit .tag{ color:var(--crit); }
+.note--info{ border-left-color:var(--accent); background:var(--accent-soft); }
+.note--info .tag{ color:var(--accent-ink); }
+
+/* ── Small pieces ─────────────────────────────────────────────────────── */
+.pill{
+  display:inline-block;
+  font-family:"IBM Plex Mono", monospace;
+  font-size:10.5px; letter-spacing:.06em;
+  padding:2px 8px; border-radius:20px;
+  border:1px solid var(--rule-strong); color:var(--muted);
+  white-space:nowrap;
+}
+.pill--ok{ background:var(--ok-soft); border-color:var(--ok); color:var(--ok); }
+.pill--warn{ background:var(--warn-soft); border-color:var(--warn); color:var(--warn); }
+.filelist{ list-style:none; padding:0; max-width:none; }
+.filelist li{
+  display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline;
+  padding:11px 0; border-bottom:1px solid var(--rule); margin:0;
+}
+.filelist li:last-child{ border-bottom:0; }
+.filelist .fname{ font-family:"IBM Plex Mono", monospace; font-size:13.5px; color:var(--ink); font-weight:500; min-width:190px; }
+.filelist .fdesc{ color:var(--muted); font-size:14.5px; flex:1; min-width:240px; }
+
+footer{
+  margin-top:70px; padding-top:22px; border-top:1px solid var(--rule);
+  font-family:"IBM Plex Sans", sans-serif; font-size:13.5px; color:var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation:none !important; transition:none !important; }
+}
+@media (max-width:640px){
+  body{ font-size:16px; }
+  .steps > li{ padding-left:46px; }
+  .wrap{ padding:0 18px 72px; }
+}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">ICT 3D Reconstruction · Data layer</p>
+  <h1>Recon Database Handbook</h1>
+  <p class="standfirst">Eight PostgreSQL tables that turn the pipeline in <code>senior-main</code> from a command you run by hand into something a website can drive, watch, and remember.</p>
+  <div class="meta">
+    <span><b>Engine</b> PostgreSQL 13+</span>
+    <span><b>Schema</b> recon</span>
+    <span><b>Tables</b> 8 + 2 views</span>
+    <span><b>Verified against</b> 102 real runs</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <h4>Contents</h4>
+  <ol>
+    <li><a href="#idea">The one idea to hold on to</a></li>
+    <li><a href="#map">Map of the tables</a></li>
+    <li><a href="#tables">What each table holds</a></li>
+    <li><a href="#setup">Setting it up in DataGrip</a></li>
+    <li><a href="#import">Importing your log.csv</a></li>
+    <li><a href="#lifecycle">How a run flows through it</a></li>
+    <li><a href="#why">Decisions I made, and why</a></li>
+    <li><a href="#found">Two things your data revealed</a></li>
+    <li><a href="#next">What comes next</a></li>
+  </ol>
+</nav>
+
+<h2 id="idea">The one idea to hold on to</h2>
+
+<p class="lede">A pipeline run takes between 44 and 170 seconds on your RTX 5070. That single fact decides the shape of the whole design.</p>
+
+<p>A browser will not wait 170 seconds for an HTTP response. So the website cannot say “run the pipeline and give me the answer.” It has to say: <strong>write down what I want, and tell me when it's done.</strong></p>
+
+<p>That written-down request is a row in <code>jobs</code>. A background worker picks it up, executes the pipeline, and writes progress back into the database as it goes. The Processing screen just re-reads that row every couple of seconds. Nothing streams, nothing hangs, and if the browser is closed and reopened the job is still there.</p>
+
+<p>Which leads to the split that everything else hangs off:</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th style="width:120px">Table</th><th>Means</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>jobs</code></td>
+      <td><strong>What the user asked for.</strong> Created the instant they click Run Pipeline. Holds the parameters and the current status.</td>
+      <td>“Measure this leg, 14 cm cube, ball-pivot reconstruction.”</td>
+    </tr>
+    <tr>
+      <td><code>runs</code></td>
+      <td><strong>An attempt at doing it.</strong> Created when a worker actually starts. Holds machine metrics and results.</td>
+      <td>“Attempt 1 crashed on CUDA out-of-memory after 12s. Attempt 2 took 59.6s and worked.”</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p>One job, one or more runs. Keeping them apart is what lets you retry a failure without losing the record of it — and it is why the history page can honestly show “succeeded on the second try.”</p>
+
+<h2 id="map">Map of the tables</h2>
+
+<figure>
+  <div class="scroll">
+  <svg viewBox="0 0 820 470" role="img" aria-label="Entity relationship diagram: jobs has many job_images and many runs; runs has many run_stages, run_logs, run_objects and run_artifacts; stage_catalog is standalone reference data.">
+    <!-- jobs -> job_images -->
+    <path class="er-line" d="M230 72 H290"/>
+    <text class="er-card" x="248" y="66">1 : N</text>
+
+    <!-- jobs -> runs -->
+    <path class="er-line-key" d="M130 104 V190"/>
+    <text class="er-card" x="138" y="152">1 : N</text>
+    <circle class="er-dot" cx="130" cy="190" r="3"/>
+
+    <!-- runs bus -->
+    <path class="er-line" d="M230 222 H262 M262 178 V406 M262 178 H290 M262 254 H290 M262 330 H290 M262 406 H290"/>
+    <text class="er-card" x="290" y="456">one run fans out to all four · 1 : N each</text>
+
+    <!-- run_objects -> run_artifacts (optional) -->
+    <path class="er-dash" d="M530 330 H556 V406 H530"/>
+    <text class="er-card" x="562" y="372">optional</text>
+
+    <!-- stage_catalog -> run_stages -->
+    <path class="er-dash" d="M530 178 H600"/>
+    <text class="er-card" x="540" y="171">seeds</text>
+
+    <!-- boxes -->
+    <g>
+      <rect class="er-box-key" x="30" y="44" width="200" height="60" rx="7"/>
+      <text class="er-name" x="46" y="70">jobs</text>
+      <text class="er-role" x="46" y="88">what the user asked for · the queue</text>
+    </g>
+    <g>
+      <rect class="er-box" x="290" y="44" width="240" height="60" rx="7"/>
+      <text class="er-name" x="306" y="70">job_images</text>
+      <text class="er-role" x="306" y="88">the uploaded photographs</text>
+    </g>
+    <g>
+      <rect class="er-box-key" x="30" y="190" width="200" height="60" rx="7"/>
+      <text class="er-name" x="46" y="216">runs</text>
+      <text class="er-role" x="46" y="234">one attempt · replaces log.csv</text>
+    </g>
+    <g>
+      <rect class="er-box" x="290" y="150" width="240" height="56" rx="7"/>
+      <text class="er-name" x="306" y="174">run_stages</text>
+      <text class="er-role" x="306" y="192">the seven progress cards</text>
+    </g>
+    <g>
+      <rect class="er-box" x="290" y="226" width="240" height="56" rx="7"/>
+      <text class="er-name" x="306" y="250">run_logs</text>
+      <text class="er-role" x="306" y="268">console output, line by line</text>
+    </g>
+    <g>
+      <rect class="er-box" x="290" y="302" width="240" height="56" rx="7"/>
+      <text class="er-name" x="306" y="326">run_objects</text>
+      <text class="er-role" x="306" y="344">the volume measurements</text>
+    </g>
+    <g>
+      <rect class="er-box" x="290" y="378" width="240" height="56" rx="7"/>
+      <text class="er-name" x="306" y="402">run_artifacts</text>
+      <text class="er-role" x="306" y="420">pointers to PLY / STL / NPZ files</text>
+    </g>
+    <g>
+      <rect class="er-box" x="600" y="150" width="190" height="56" rx="7"/>
+      <text class="er-name" x="616" y="174">stage_catalog</text>
+      <text class="er-role" x="616" y="192">the canonical stage names</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>Solid lines are foreign keys with <code>ON DELETE CASCADE</code> — delete a job and everything below it goes too, in one statement. Dashed lines are soft links that survive on their own.</figcaption>
+</figure>
+
+<h2 id="tables">What each table holds</h2>
+
+<h3>jobs <span class="pill">the queue</span></h3>
+<p>One row per click of Run Pipeline. Every flag in <code>pipeline/cli.py</code> gets a real column here — <code>conf_thres</code>, <code>recon_method</code>, <code>segment_leg</code>, <code>voxel_res</code> and the rest — plus an <code>extra_params</code> JSON column for flags you add later. Real columns mean you can ask “show me every run that used ball-pivot” and get an indexed answer; the JSON column means adding a new flag never needs a schema change.</p>
+<p>It also carries <code>status</code>, <code>current_stage</code>, <code>progress_pct</code> and <code>error_message</code> — the four things the Processing screen renders — and <code>worker_id</code> / <code>lease_expires_at</code>, which are how a crashed worker gets its job taken back instead of leaving it stuck at “running” forever.</p>
+<p>There is one column you will not use today: <code>owner_id</code>, always <code>NULL</code>. It's the hook for logging in later. Adding an unused column now costs nothing; adding it after fifty queries are written costs a weekend.</p>
+
+<h3>job_images</h3>
+<p>The photographs, in order. The bytes go on disk; this table stores the filename, the size, the dimensions and a SHA-256 hash. <code>UNIQUE (job_id, position)</code> means the view order can never end up ambiguous.</p>
+
+<h3>runs <span class="pill">replaces log.csv</span></h3>
+<p>The direct descendant of your <code>log.csv</code>. Its columns are the same ones in <code>LOG_COLUMNS</code>: device, GPU name, platform, CPU load, RAM and VRAM used and peak, total and inference time. Then three that the CSV never captured, and should have:</p>
+<ul>
+  <li><code>ref_mesh_volume</code> — the ArUco cube's volume in the model's own arbitrary units</li>
+  <li><code>scale_k</code> — cm³ per mesh-unit³</li>
+  <li><code>linear_scale_cm</code> — cm per mesh-unit, the cube root of <code>scale_k</code></li>
+</ul>
+<p>Those three are the whole calibration. Without them a stored volume is a number you have to take on faith; with them you can re-derive it.</p>
+
+<h3>run_stages</h3>
+<p>Seven rows per run, one per stage, each with a status, a duration and a free-form <code>metrics</code> JSON blob. This is the table that makes the Processing screen honest — right now <code>app.js</code> fakes all seven with <code>setTimeout</code>, so the bar reaches 100% whether the pipeline is working or has died.</p>
+<p><code>metrics</code> is JSON rather than columns because every stage reports something different: Stage 2 reports points kept, Stage 4 reports Poisson depth and face counts. Shared columns would leave most cells empty.</p>
+
+<h3>run_logs</h3>
+<p>Console output, one line per row, so a live terminal panel can poll “give me everything after line N”. Optional — but worth noting that <code>app.js</code> still contains the code for exactly this panel, querying a <code>#terminal-body</code> element that no longer exists in <code>index.html</code>. The feature is half-built already.</p>
+<p>This is the fastest-growing table in the schema. If it ever gets heavy, delete old rows and keep the captured stdout as a file instead.</p>
+
+<h3>run_objects <span class="pill">the answer</span></h3>
+<p>The point of the entire pipeline: what was measured, and how big it is. Columns mirror the DataFrame from <code>pipeline/stages/volume.py</code> — sizes on each axis, <code>real_vol_cm3</code>, and which method computed it.</p>
+<p>Two details worth knowing:</p>
+<div class="note note--info">
+  <span class="tag">Generated column</span>
+  <p><code>real_vol_l</code> is never inserted. PostgreSQL computes it from <code>real_vol_cm3 / 1000</code> on every write. A derived value that cannot drift out of sync with its source is a small, permanent class of bug removed.</p>
+</div>
+<div class="note note--info">
+  <span class="tag">Partial unique index</span>
+  <p><code>is_ref</code> marks the ArUco cube. A unique index <em>filtered</em> to <code>WHERE is_ref</code> allows any number of measured objects but at most one reference per run. If clustering ever mislabels two objects as the cube, the insert fails loudly instead of producing a quietly wrong scale factor.</p>
+</div>
+
+<h3>run_artifacts</h3>
+<p>Every output file. Not the bytes — <code>predictions.npz</code> alone is around 89 MB, and a database is a poor filesystem. What's stored is <code>storage</code> (currently always <code>local</code>), a <code>storage_key</code> relative to a root you configure in the app, the size, and a hash.</p>
+<p>That pairing is the seam for going to the cloud. When you move to S3 you insert rows with <code>storage = 's3'</code> and the same key; old local rows keep resolving. No migration, no rewritten paths.</p>
+<p><code>kind</code> is an enum — <code>mesh_watertight_ply</code>, <code>points_ply</code>, <code>predictions_npz</code> — so the front-end switches on a stable type rather than on a filename. Your filenames have already changed once, from <code>object_0.ply</code> to <code>obj.ply</code>.</p>
+
+<h3>stage_catalog</h3>
+<p>Reference data: the seven stage numbers and names, so nothing hardcodes them in Python. It also records a truth the website currently gets wrong, which brings us to:</p>
+
+<div class="note note--warn">
+  <span class="tag">Stage 6 does not exist</span>
+  <p>Your Home and Processing screens both show a <strong>Stage 6 — Evaluation</strong> card, and <code>README.md</code> and <code>pipeline.md</code> both document it in detail. But <code>pipeline/stages/evaluate.py</code> is not in the repository, <code>--evaluate</code> is not in <code>pipeline/cli.py</code>, and <code>orchestrator.py</code> never calls it. The orchestrator runs six stages and prints the volume step as “stage6”.</p>
+  <p><code>stage_catalog</code> carries an <code>implemented</code> flag, so the API creates that row as <code>skipped</code> and the UI can grey the card out honestly. Either build the stage or drop the card — but don't let the site claim work it isn't doing.</p>
+</div>
+
+<h2 id="setup">Setting it up in DataGrip</h2>
+
+<ol class="steps">
+  <li>
+    <h3>Confirm your PostgreSQL is 13 or newer</h3>
+    <p>The schema uses <code>gen_random_uuid()</code>, built in from version 13, and <code>GENERATED ALWAYS AS ... STORED</code>, from 12. In DataGrip open a console on your server and run:</p>
+    <pre><code>SELECT version();</code></pre>
+    <p>Anything from PostgreSQL 13 upward is fine. I tested the whole thing on 16.</p>
+  </li>
+
+  <li>
+    <h3>Create an empty database</h3>
+    <p>In the Database tool window, right-click your PostgreSQL server → <strong>New</strong> → <strong>Database</strong>, and name it <code>ict_recon</code>. Or from a console:</p>
+    <pre><code>CREATE DATABASE ict_recon;</code></pre>
+  </li>
+
+  <li>
+    <h3>Run schema.sql</h3>
+    <p>Open <code>db/schema.sql</code> in DataGrip. In the toolbar above the editor, set the target schema selector to your new <code>ict_recon</code> database — this is the step people skip, and it's how a schema ends up in the wrong database. Then press <strong>⌘⏎ / Ctrl+Enter</strong> and choose <em>Execute script</em> rather than executing a single statement.</p>
+    <p>It runs top to bottom in one pass: schema, enum types, trigger function, eight tables, indexes, two views, and seven seed rows.</p>
+  </li>
+
+  <li>
+    <h3>Check what you got</h3>
+    <pre><code>SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'recon' ORDER BY table_name;</code></pre>
+    <p>Ten names, in this order: <code>job_images</code>, <code>jobs</code>, <code>run_artifacts</code>, <code>run_logs</code>, <code>run_objects</code>, <code>run_stages</code>, <code>runs</code>, <code>stage_catalog</code>, and the two views <code>v_job_summary</code> and <code>v_run_progress</code>.</p>
+    <p>In the tool window, refresh the connection and expand <strong>ict_recon → schemas → recon</strong>. Every table and column carries a <code>COMMENT</code>, and DataGrip shows those as tooltips — so the explanation of each column lives where you'll be looking at it.</p>
+  </li>
+
+  <li>
+    <h3>Load one complete example</h3>
+    <p>Run <code>db/sample_data.sql</code>. It inserts a single realistic run — parameters, eight photos, seven stages with timings, two measured objects, ten output files — using numbers taken from a real row of your <code>log.csv</code>. Two <code>SELECT</code> statements at the end show you what it built.</p>
+    <p>Now you have something to click around in, and something to point the API at while you build it. Remove it later with:</p>
+    <pre><code>DELETE FROM recon.jobs WHERE title LIKE 'SAMPLE %';</code></pre>
+    <p>One statement clears the job and all thirty-odd rows underneath it. That's <code>ON DELETE CASCADE</code> earning its keep.</p>
+  </li>
+
+  <li>
+    <h3>Try to break it</h3>
+    <p>Worth five minutes, because it shows you what the constraints are actually doing. Each of these should fail:</p>
+    <pre><code><span class="cm">-- two reference cubes in one run</span>
+INSERT INTO recon.run_objects (run_id, label, is_ref, real_vol_cm3)
+VALUES ('&lt;paste a run id&gt;', 'box2', true, 10);
+
+<span class="cm">-- a progress percentage over 100</span>
+UPDATE recon.jobs SET progress_pct = 140;
+
+<span class="cm">-- a typo in a status</span>
+UPDATE recon.jobs SET status = 'finshed';
+
+<span class="cm">-- writing a value the database derives itself</span>
+UPDATE recon.run_objects SET real_vol_l = 99;</code></pre>
+    <div class="note note--ok">
+      <span class="tag">All four are rejected</span>
+      <p>Every one of these is a bug the API could plausibly ship. Catching them at the database means they can never reach your data at all — not on a Sunday night, not in a demo.</p>
+    </div>
+  </li>
+</ol>
+
+<h2 id="import">Importing your log.csv</h2>
+
+<p>You already have 102 real runs recorded in <code>senior-main/log.csv</code>. Starting the database empty would throw away the evidence for your report, so <code>db/import_log_csv.py</code> brings them across.</p>
+
+<p>Each CSV row becomes a <code>jobs</code> row, a <code>runs</code> row, and one or two <code>run_objects</code> rows. The interesting part is the <code>command</code> column: it stores the full command line, so the importer parses it the same way <code>cli.py</code> would, and imported jobs end up carrying the same parameters a new job will.</p>
+
+<pre><code>pip install "psycopg[binary]"
+
+<span class="cm"># see what it would do, without writing anything</span>
+python import_log_csv.py --csv ../senior-main/log.csv \
+    --dsn "postgresql://postgres:postgres@localhost:5432/ict_recon" --dry-run
+
+<span class="cm"># then for real</span>
+python import_log_csv.py --csv ../senior-main/log.csv \
+    --dsn "postgresql://postgres:postgres@localhost:5432/ict_recon"</code></pre>
+
+<div class="note note--ok">
+  <span class="tag">Already verified</span>
+  <p>I ran this against your actual file. All 102 rows imported with no rejections, and the parser recognised <strong>every</strong> argument token across all of them — no unknown flags, nothing dropped. 17 of the runs carry volume results; the rest predate volume logging or skipped the mesh stages, and their measurement rows are simply absent rather than faked.</p>
+</div>
+
+<p>What the CSV cannot give you: per-stage timings, output file lists, and the input images. Those columns stay <code>NULL</code> for imported rows and fill in from here on.</p>
+
+<h2 id="lifecycle">How a run flows through it</h2>
+
+<p>Reading order for <code>db/queries.sql</code>, which is grouped to match. Every query there is one you'll need.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th style="width:56px">§</th><th style="width:180px">Moment</th><th>What happens in the database</th></tr></thead>
+  <tbody>
+    <tr><td><code>A</code></td><td>User clicks Run Pipeline</td><td>Insert one <code>jobs</code> row, then one <code>job_images</code> row per photo.</td></tr>
+    <tr><td><code>B</code></td><td>A worker picks it up</td><td>Claim the oldest queued job, open a <code>runs</code> row, create seven <code>run_stages</code> rows from the catalog.</td></tr>
+    <tr><td><code>C</code></td><td>Stages execute</td><td>Mark each stage running, then finished with its duration and metrics; recompute <code>progress_pct</code> onto the job.</td></tr>
+    <tr><td><code>D</code></td><td>Results come in</td><td>Insert <code>run_objects</code>, save the scale factors, register every output file, close out the run and the job.</td></tr>
+    <tr><td><code>E</code></td><td>Processing screen polls</td><td>One read of <code>v_run_progress</code> returns the job status and all seven stage rows.</td></tr>
+    <tr><td><code>F</code></td><td>Result screen loads</td><td>One row with the summary cards, the volume table as JSON, and the calibration numbers.</td></tr>
+    <tr><td><code>G</code></td><td>Later</td><td>History, method comparison, calibration checks, stage timing, failure breakdown, disk usage.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>The queue, in one query</h3>
+<p>This is the only genuinely clever thing in the whole design, so it's worth understanding rather than copying:</p>
+
+<pre><code><span class="kw">UPDATE</span> jobs
+<span class="kw">SET</span> status = 'running', started_at = now(), worker_id = $1,
+    lease_expires_at = now() + <span class="kw">interval</span> '45 minutes'
+<span class="kw">WHERE</span> id = (
+    <span class="kw">SELECT</span> id <span class="kw">FROM</span> jobs
+    <span class="kw">WHERE</span> status = 'queued'
+    <span class="kw">ORDER BY</span> created_at, id
+    <span class="kw">FOR UPDATE SKIP LOCKED</span>
+    <span class="kw">LIMIT</span> 1
+)
+<span class="kw">RETURNING</span> *;</code></pre>
+
+<p><code>FOR UPDATE SKIP LOCKED</code> means: lock the row I picked, and if another worker already holds it, skip past it instead of waiting. That one clause is what makes several workers safe to run side by side — no Redis, no Celery, no extra service to install, monitor, and explain in your defence.</p>
+
+<p>Its companion is the lease. A worker sets <code>lease_expires_at</code> 45 minutes out and renews it while it works. If the process dies, nothing renews, and a sweeper query puts the job back in the queue. Without this, one crash leaves a job stuck at “running” forever and only a human notices.</p>
+
+<h2 id="why">Decisions I made, and why</h2>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th style="width:200px">Choice</th><th>Reasoning</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Its own <code>recon</code> schema, not <code>public</code></td>
+      <td>Auth tables, analytics, or a second project can share the database later without name collisions. Costs one <code>search_path</code> line.</td>
+    </tr>
+    <tr>
+      <td>Enum types over free text</td>
+      <td><code>status = 'finshed'</code> becomes an error instead of a row nobody ever finds. The cost is <code>ALTER TYPE ... ADD VALUE</code> when the list grows — acceptable for statuses and methods, which rarely change.</td>
+    </tr>
+    <tr>
+      <td>File paths, not file bytes</td>
+      <td><code>predictions.npz</code> is ~89 MB. A hundred runs of blobs would make the database slow to back up and painful to move. Pointers keep it small — the full 102-run import is under 9 MB.</td>
+    </tr>
+    <tr>
+      <td>Relative <code>storage_key</code>, never absolute paths</td>
+      <td>Absolute paths bake in one machine. Relative keys plus a <code>storage</code> backend column mean moving to S3, or just to a different folder, changes configuration rather than data.</td>
+    </tr>
+    <tr>
+      <td><code>owner_id</code> present but unused</td>
+      <td>You said login is a maybe. A nullable column costs nothing now and saves rewriting every query later.</td>
+    </tr>
+    <tr>
+      <td>The queue lives in the same database</td>
+      <td>You haven't decided whether the web server and the GPU share a machine. This works either way: same machine today, separate worker box tomorrow, no schema change. If throughput ever outgrows it, swapping in a real broker touches the worker only.</td>
+    </tr>
+    <tr>
+      <td>Partial indexes for the queue</td>
+      <td><code>WHERE status = 'queued'</code> on the index means only pending rows are indexed. The queue lookup stays fast after a hundred thousand finished jobs.</td>
+    </tr>
+    <tr>
+      <td><code>metrics</code> and <code>extra_params</code> as JSONB</td>
+      <td>The escape hatch. Anything genuinely varying by stage, or added to the CLI next month, lands here instead of forcing a migration. Everything you'll query goes in a real column.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="found">Two things your data revealed</h2>
+
+<p>Loading real rows into a real schema is itself a test. Two things surfaced immediately.</p>
+
+<div class="note note--crit">
+  <span class="tag">One run is off by 69×</span>
+  <p>Eight runs in your log share the identical command <code>run.py -i inputs/est_325 --no-segment-leg</code>. Seven of them, all from 22 May, agree to four decimal places: <strong>332.367 – 332.369 cm³</strong>. The eighth, from 21 May, reports <strong>22,957.31 cm³</strong>.</p>
+  <p>Same command, same input folder, seventy times the answer. Something changed between those two days. If it was a fix, that's worth knowing precisely; if it's intermittent, it's worth knowing urgently. Query <code>G3b</code> in <code>queries.sql</code> finds this class of problem automatically — it groups by input and command and reports the spread.</p>
+</div>
+
+<div class="note note--warn">
+  <span class="tag">The reference volume proves nothing</span>
+  <p><code>box_vol_cm3</code> reads exactly <code>2744.0000</code> in all 17 rows that have it — and it always will, on every run you ever do. It has to. <code>volume.py</code> computes <code>k = real_ref_vol / ref_mesh_vol</code> and then multiplies the reference back by <code>k</code>, so the answer is 14³ by arithmetic, whatever the reconstructed cube actually looked like.</p>
+  <p>So don't use it as a sanity check. The informative number is the cube's <strong>bounding box</strong>: a well-reconstructed 14 cm cube should measure about 14 cm on all three axes. One that comes out 14 × 14 × 9 still “passes” on volume while telling you the reconstruction — and every measurement scaled from it — is wrong. That's what query <code>G3</code> checks, and it's why <code>run_objects</code> stores the three sizes separately.</p>
+</div>
+
+<h2 id="next">What comes next</h2>
+
+<p>The database is the foundation; three things sit on top of it, in this order.</p>
+
+<ol>
+  <li><strong>An API layer</strong> — FastAPI wrapping <code>orchestrator.main()</code>. Endpoints for creating a job, uploading images, polling status, and serving artifacts. This is what your note about “pulling the API into the website” actually turns into.</li>
+  <li><strong>A worker</strong> — a loop that claims a job, shells out to the pipeline, and writes stage progress back. The pipeline itself barely changes: <code>RunLogger</code> already collects almost every metric <code>runs</code> wants, so pointing it at PostgreSQL instead of a CSV is a small edit.</li>
+  <li><strong>Wiring the front-end</strong> — replacing the <code>setTimeout</code> animation in <code>app.js</code> with real polling, and the hardcoded volume table with real rows.</li>
+</ol>
+
+<p>Two things to settle before that work starts: whether the web server and the GPU share a machine, and whether the site needs accounts. Neither blocks the database — that's the point of building it this way — but both change the API.</p>
+
+<h2>The files</h2>
+
+<ul class="filelist">
+  <li><span class="fname">db/schema.sql</span><span class="fdesc">The complete schema, commented throughout. Run once.</span></li>
+  <li><span class="fname">db/sample_data.sql</span><span class="fdesc">One realistic run, end to end, so there's something to look at.</span></li>
+  <li><span class="fname">db/queries.sql</span><span class="fdesc">Every query the API needs, grouped A–H by when it runs.</span></li>
+  <li><span class="fname">db/import_log_csv.py</span><span class="fdesc">Brings your 102 historical runs into the new tables.</span></li>
+  <li><span class="fname">db/README.md</span><span class="fdesc">The short version of this page, for the repository.</span></li>
+</ul>
+
+<footer>
+  Built for the ICT 3D Reconstruction senior project. Schema verified on PostgreSQL 16 against all 102 rows of <code>senior-main/log.csv</code>.
+</footer>
+
+</div>
