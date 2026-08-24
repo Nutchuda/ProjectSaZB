@@ -28,3 +28,8 @@ scikit-learn>=1.3.0
 psutil>=5.9.0
 alphashape>=1.3.1
 shapely>=2.0.0
+
+# Web backend (server/main.py) — links the web/ frontend to this pipeline
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9

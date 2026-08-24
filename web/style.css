@@ -1055,6 +1055,39 @@ button { cursor: pointer; font-family: inherit; }
   transition: width 0.4s var(--ease-out);
 }
 
+.stage-card.skipped {
+  opacity: 0.45;
+}
+
+.stage-card.skipped .status-indicator {
+  border-color: var(--c-text-dim) !important;
+  background: transparent !important;
+}
+
+.stage-card.skipped .status-indicator::after {
+  content: '–';
+  color: var(--c-text-dim);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.stage-card.error {
+  opacity: 1;
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.stage-card.error .status-indicator {
+  background: #ef4444 !important;
+  border-color: #ef4444 !important;
+}
+
+.stage-card.error .status-indicator::after {
+  content: '!';
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
 .stage-card.completed .mini-bar {
   width: 100% !important;
   background: var(--c-success);

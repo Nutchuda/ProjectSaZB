@@ -233,13 +233,19 @@ def _load_mesh_info(path: str, voxel_res: int, auto_res: bool = False) -> dict |
 
 def compute_volumes(object_mesh_paths: list[str],
                     voxel_res: int = DEFAULT_VOXEL_RES,
-                    auto_res: bool = True):
-    """Compute real-world volume of each object using ArUco box for scale."""
+                    auto_res: bool = True,
+                    ref_size_cm: float = None):
+    """Compute real-world volume of each object using ArUco box for scale.
+
+    ref_size_cm overrides the REFERENCE_REAL_SIZE_CM config default (used by
+    the web UI, which lets users measure their own ArUco cube).
+    """
+    ref_size_cm = REFERENCE_REAL_SIZE_CM if ref_size_cm is None else ref_size_cm
     res_label = "auto" if auto_res else str(voxel_res)
     print()
     print("=" * 60)
     print(f"STAGE 7: real-world volumes  "
-          f"(ref = {REFERENCE_REAL_SIZE_CM} cm ArUco cube  |  voxel_res={res_label})")
+          f"(ref = {ref_size_cm} cm ArUco cube  |  voxel_res={res_label})")
     print("=" * 60)
 
     rows = [_load_mesh_info(p, voxel_res, auto_res=auto_res) for p in object_mesh_paths]
@@ -264,13 +270,13 @@ def compute_volumes(object_mesh_paths: list[str],
         print(f"\n  Reference mesh '{ref['name']}' has zero volume. Aborting.")
         return
 
-    real_ref_vol = REFERENCE_REAL_SIZE_CM ** 3
+    real_ref_vol = ref_size_cm ** 3
     k            = real_ref_vol / ref["volume"]
     linear_scale = k ** (1.0 / 3.0)
 
     print(f"\n  Scale factor:")
     print(f"    ref mesh vol  = {ref['volume']:.6f} mesh-units³")
-    print(f"    real ref vol  = {REFERENCE_REAL_SIZE_CM}³ = {real_ref_vol:.2f} cm³")
+    print(f"    real ref vol  = {ref_size_cm}³ = {real_ref_vol:.2f} cm³")
     print(f"    k             = {real_ref_vol:.2f} / {ref['volume']:.6f} = {k:.6f} cm³/unit³")
     print(f"    linear_scale  = k^(1/3) = {linear_scale:.6f} cm/unit")
 

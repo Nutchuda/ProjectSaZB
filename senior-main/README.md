@@ -131,3 +131,20 @@ output/
 ./viewer.py output/points.ply
 ./viewer.py output/mesh/object_0.ply
 ```
+
+## Web UI
+
+`../server/main.py` is a FastAPI backend that wraps this pipeline and serves
+the frontend in `../web/`, so image uploads on the site run the real
+pipeline instead of the simulated demo. Install this file's requirements
+(now including `fastapi`, `uvicorn`, `python-multipart`), then from the
+project root:
+
+```bash
+python -m uvicorn server.main:app --port 8000
+```
+
+Open `http://localhost:8000` — uploads go to `POST /api/jobs`, progress
+streams from `GET /api/jobs/{id}/events` (SSE), and results/files come from
+`GET /api/jobs/{id}/result` and `/files/{path}`. Stage 6 (Evaluation) has no
+implementation here and is always reported as skipped.

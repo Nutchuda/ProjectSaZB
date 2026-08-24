@@ -1,0 +1,12 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Server job data (uploaded images + pipeline output per run)
+server/jobs/
+
+# Local tool/session state
+.claude/

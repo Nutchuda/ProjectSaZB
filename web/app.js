@@ -1,6 +1,7 @@
 /* ================================================================
    VGGT 3D Reconstruction Pipeline — Application Logic
-   Demo UI with simulated pipeline processing
+   Talks to the FastAPI backend in server/main.py, which runs the real
+   senior-main pipeline and streams stage progress over SSE.
    ================================================================ */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -23,15 +24,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const imageCount = document.getElementById('image-count');
   const totalSize = document.getElementById('total-size');
   const clearBtn = document.getElementById('clear-btn');
-  const confThreshold = document.getElementById('conf-threshold');
-  const confValue = document.getElementById('conf-value');
+  const refSizeInput = document.getElementById('ref-size');
   const startPipelineBtn = document.getElementById('start-pipeline-btn');
 
   // Processing
   const overallProgress = document.getElementById('overall-progress');
   const progressPercent = document.getElementById('progress-percent');
   const progressEta = document.getElementById('progress-eta');
-  const terminalBody = document.getElementById('terminal-body');
 
   // Result
   const viewerBtns = document.querySelectorAll('.viewer-btn');
@@ -40,7 +39,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── State ──
   let uploadedFiles = [];
-  let processingTimer = null;
+  let currentJobId = null;
+  let eventSource = null;
+
+  // Real pipeline stages that report progress (Stage 6 — Evaluation — has no
+  // implementation in senior-main and is always reported as "skipped").
+  const REAL_STAGE_COUNT = 6;
 
   // ================================================================
   //  NAVIGATION
@@ -138,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function handleFiles(fileList) {
-    const validExts = ['.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.webp'];
+    const validExts = ['.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.webp', '.heic', '.heif'];
 
     Array.from(fileList).forEach(file => {
       const ext = '.' + file.name.split('.').pop().toLowerCase();
@@ -198,271 +202,273 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPreviews();
   });
 
-  // Confidence slider
-  if (confThreshold) {
-    confThreshold.addEventListener('input', () => {
-      if (confValue) confValue.textContent = `${confThreshold.value}%`;
-    });
-  }
-
   // Start pipeline
   startPipelineBtn.addEventListener('click', () => {
-    // Pre-populate some demo images if none uploaded
     if (uploadedFiles.length === 0) {
-      generateDemoImages();
+      alert('Please upload at least one image before running the pipeline.');
+      return;
     }
     switchScreen('processing');
-    startProcessingAnimation();
+    runPipeline();
   });
 
-  function generateDemoImages() {
-    // Simulate having images uploaded for demo
-    uploadedFiles = [
-      { name: 'view_001.jpg', size: 2400000 },
-      { name: 'view_002.jpg', size: 2300000 },
-      { name: 'view_003.jpg', size: 2500000 },
-      { name: 'view_004.jpg', size: 2200000 },
-      { name: 'view_005.jpg', size: 2600000 },
-    ];
-  }
-
   // ================================================================
-  //  PROCESSING SCREEN — Animated pipeline
+  //  PROCESSING SCREEN — real pipeline run over the API
   // ================================================================
-  const stageData = [
-    {
-      id: 1, name: 'Model Inference', duration: 3000,
-      logs: [
-        { text: '╔══════════════════════════════════════════════════════════╗', cls: 'term-dim' },
-        { text: '║  VGGT Full Pipeline                                      ║', cls: 'term-dim' },
-        { text: '╠══════════════════════════════════════════════════════════╣', cls: 'term-dim' },
-        { text: '║  Device        : cuda:0 (NVIDIA RTX 4090)               ║', cls: 'term-info' },
-        { text: '║  Input         : ./inputs/                              ║', cls: '' },
-        { text: '║  Pred. mode    : pointmap                               ║', cls: '' },
-        { text: '║  Conf. thresh  : 45.0                                   ║', cls: '' },
-        { text: '╚══════════════════════════════════════════════════════════╝', cls: 'term-dim' },
-        { text: '', cls: '' },
-        { text: '[Stage 1] Loading VGGT-1B model (facebook/VGGT-1B)...', cls: 'term-info' },
-        { text: '  Model loaded: 1.2B parameters on cuda:0', cls: '' },
-        { text: '  Processing 5 input frames...', cls: '' },
-        { text: '  Forward pass: 100% ████████████████████ 5/5 frames', cls: 'term-success' },
-        { text: '  Predictions: world_points, depth, extrinsic, intrinsic', cls: '' },
-        { text: '[DBG-stage] stage1 inference: 8.42s', cls: 'term-dim' },
-      ]
-    },
-    {
-      id: 2, name: 'PLY Export', duration: 2000,
-      logs: [
-        { text: '', cls: '' },
-        { text: '[Stage 2] Exporting PLY point cloud...', cls: 'term-info' },
-        { text: '  Confidence filter: percentile=45.0 → 84,231 / 134,400 pts retained', cls: '' },
-        { text: '  Statistical outlier removal: k=20, σ=2.5 → 81,607 pts', cls: '' },
-        { text: '  Saved: output/points.ply (12.4 MB)', cls: 'term-success' },
-        { text: '[DBG-stage] stage2 export_ply: 1.87s', cls: 'term-dim' },
-      ]
-    },
-    {
-      id: 3, name: 'Clean & Extract', duration: 2500,
-      logs: [
-        { text: '', cls: '' },
-        { text: '[Stage 3] Cleaning & extracting objects...', cls: 'term-info' },
-        { text: '  RANSAC ground plane: normal=[0.002, -0.998, 0.063], inliers=12,841', cls: '' },
-        { text: '  Leveling applied: rotation to Z-up', cls: '' },
-        { text: '  Adaptive SOR: k=20, σ=2.5 → removed 1,204 outliers', cls: '' },
-        { text: '  Floor removal: z_cut=-0.0842 → 67,231 pts remaining', cls: '' },
-        { text: '  DBSCAN: eps=0.0127, min_pts=50 → 4 clusters', cls: '' },
-        { text: '  ArUco ranking: cubeness×0.6 + bw_ratio×0.4', cls: '' },
-        { text: '    cluster 0: score=0.234 → object', cls: '' },
-        { text: '    cluster 2: score=0.871 → reference (ArUco)', cls: '' },
-        { text: '  Saved: clean_objects/obj.ply, clean_objects/box.ply', cls: 'term-success' },
-        { text: '[DBG-stage] stage3 clean_and_extract: 3.21s', cls: 'term-dim' },
-      ]
-    },
-    {
-      id: 4, name: 'Reconstruction', duration: 3000,
-      logs: [
-        { text: '', cls: '' },
-        { text: '[Stage 4] Poisson surface reconstruction...', cls: 'term-info' },
-        { text: '  Object (obj.ply): 42,187 pts → Poisson depth=9', cls: '' },
-        { text: '    Normal estimation: k=30 neighbors', cls: '' },
-        { text: '    Density filter: removed 1,847 low-density faces', cls: '' },
-        { text: '    Cleanup: 0 degenerate, 12 duplicate triangles removed', cls: '' },
-        { text: '    Result: 12,448 faces, 6,289 vertices', cls: 'term-success' },
-        { text: '  Reference (box.ply): 18,403 pts → Poisson depth=8', cls: '' },
-        { text: '    Result: 8,214 faces, 4,172 vertices', cls: 'term-success' },
-        { text: '  Scene merge → scene_recon.ply', cls: '' },
-        { text: '[DBG-stage] stage4 reconstruct: 5.64s', cls: 'term-dim' },
-      ]
-    },
-    {
-      id: 5, name: 'Watertight Repair', duration: 2500,
-      logs: [
-        { text: '', cls: '' },
-        { text: '[Stage 5] Watertight repair...', cls: 'term-info' },
-        { text: '  Object mesh: PyMeshFix fill_holes() → 14 boundary loops closed', cls: '' },
-        { text: '    Face retention: 104.2% (524 faces added)', cls: '' },
-        { text: '    Verification: is_watertight=True ✓', cls: 'term-success' },
-        { text: '  Reference mesh: PyMeshFix fill_holes() → 6 boundary loops closed', cls: '' },
-        { text: '    Face retention: 101.8% (148 faces added)', cls: '' },
-        { text: '    Verification: is_watertight=True ✓', cls: 'term-success' },
-        { text: '  Color transfer: cKDTree NN from recon vertices', cls: '' },
-        { text: '  Scene merge: scene.ply, scene_colour.ply', cls: '' },
-        { text: '[DBG-stage] stage5 watertight: 2.14s', cls: 'term-dim' },
-      ]
-    },
-    {
-      id: 6, name: 'Evaluation', duration: 2000,
-      logs: [
-        { text: '', cls: '' },
-        { text: '[Stage 6] Multi-view evaluation...', cls: 'term-info' },
-        { text: '  Capturing 38 screenshots per output...', cls: '' },
-        { text: '    Elevations: -30°, 0°, +30° × 12 azimuths + top + bottom', cls: '' },
-        { text: '    pointcloud/: 38 views ████████████████████ done', cls: 'term-success' },
-        { text: '    scene/:      38 views ████████████████████ done', cls: 'term-success' },
-        { text: '    object_0/:   38 views ████████████████████ done', cls: 'term-success' },
-        { text: '    object_1/:   38 views ████████████████████ done', cls: 'term-success' },
-        { text: '[DBG-stage] stage6 evaluation: 4.37s', cls: 'term-dim' },
-      ]
-    },
-    {
-      id: 7, name: 'Volume Computation', duration: 2500,
-      logs: [
-        { text: '', cls: '' },
-        { text: '[Stage 7] Computing real-world volumes...', cls: 'term-info' },
-        { text: '', cls: '' },
-        { text: '── Loading meshes ──', cls: 'term-dim' },
-        { text: '  object: watertight', cls: '' },
-        { text: '  reference_box: watertight', cls: '' },
-        { text: '', cls: '' },
-        { text: '── Scale factor ──', cls: 'term-dim' },
-        { text: '  ref mesh vol  = 0.003841 mesh-units³', cls: '' },
-        { text: '  real ref vol  = 14.0³ = 2744.00 cm³', cls: '' },
-        { text: '  k             = 714397.81 cm³/unit³', cls: '' },
-        { text: '  linear_scale  = 89.434 cm/unit', cls: '' },
-        { text: '', cls: '' },
-        { text: '── Real-world dimensions & volumes ──', cls: 'term-dim' },
-        { text: '  object       18.42×18.42×35.87 cm   4231.5 cm³   4.232 L   watertight', cls: 'term-success' },
-        { text: '  reference    14.00×14.00×14.00 cm   2744.0 cm³   2.744 L   watertight', cls: 'term-success' },
-        { text: '[DBG-stage] stage7 volumes: 0.89s', cls: 'term-dim' },
-        { text: '', cls: '' },
-        { text: '╔══════════════════════════════════════════════════════════╗', cls: 'term-success' },
-        { text: '║  Pipeline Complete                                       ║', cls: 'term-success' },
-        { text: '╠══════════════════════════════════════════════════════════╣', cls: 'term-success' },
-        { text: '║  Total time    :  42.7s                                 ║', cls: 'term-success' },
-        { text: '║  Inference     :   8.4s                                 ║', cls: 'term-success' },
-        { text: '╚══════════════════════════════════════════════════════════╝', cls: 'term-success' },
-      ]
-    },
-  ];
-
-  function startProcessingAnimation() {
-    // Reset all stages
+  function resetStageCards() {
     for (let i = 1; i <= 7; i++) {
       const card = document.getElementById(`stage-${i}`);
-      card.classList.remove('active', 'completed');
+      if (!card) continue;
+      card.classList.remove('active', 'completed', 'skipped', 'error');
       card.querySelector('.status-indicator').className = 'status-indicator pending';
       card.querySelector('.mini-bar').style.width = '0%';
     }
     overallProgress.style.width = '0%';
     progressPercent.textContent = '0%';
-    progressEta.textContent = 'Estimating time...';
-    if (terminalBody) {
-      terminalBody.innerHTML = '<div class="terminal-line"><span class="term-prompt">$</span> <span class="term-cmd">python run.py --image_folder ./inputs/</span></div>';
-    }
-
-    processStage(0);
+    progressEta.textContent = 'Uploading images...';
   }
 
-  function processStage(stageIdx) {
-    if (stageIdx >= stageData.length) {
-      // All done!
-      setTimeout(() => switchScreen('result'), 1200);
+  async function runPipeline() {
+    resetStageCards();
+
+    const refSize = parseFloat(refSizeInput.value) || 14.0;
+
+    const formData = new FormData();
+    uploadedFiles.forEach(file => formData.append('files', file));
+    formData.append('ref_size', refSize);
+
+    let jobId;
+    try {
+      const res = await fetch('/api/jobs', { method: 'POST', body: formData });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Upload failed (${res.status})`);
+      }
+      const data = await res.json();
+      jobId = data.job_id;
+    } catch (err) {
+      progressEta.textContent = `Error: ${err.message}`;
       return;
     }
 
-    const stage = stageData[stageIdx];
-    const card = document.getElementById(`stage-${stage.id}`);
-    const indicator = card.querySelector('.status-indicator');
-    const miniBar = card.querySelector('.mini-bar');
+    currentJobId = jobId;
+    progressEta.textContent = 'Starting pipeline...';
+    listenToJob(jobId);
+  }
 
-    // Mark as active
-    card.classList.add('active');
-    indicator.className = 'status-indicator active';
+  function listenToJob(jobId) {
+    if (eventSource) eventSource.close();
+    eventSource = new EventSource(`/api/jobs/${jobId}/events`);
 
-    // ETA
-    const remaining = stageData.slice(stageIdx).reduce((s, st) => s + st.duration, 0);
-    progressEta.textContent = `~${Math.ceil(remaining / 1000)}s remaining`;
+    let completedStages = 0;
 
-    // Animate mini-bar and logs
-    const logInterval = stage.duration / stage.logs.length;
-    let logIdx = 0;
+    eventSource.onmessage = e => {
+      const ev = JSON.parse(e.data);
 
-    const logTimer = setInterval(() => {
-      if (logIdx < stage.logs.length) {
-        const log = stage.logs[logIdx];
-        const line = document.createElement('div');
-        line.className = 'terminal-line';
-        if (log.cls) {
-          line.innerHTML = `<span class="${log.cls}">${escapeHtml(log.text)}</span>`;
-        } else {
-          line.textContent = log.text;
+      if (ev.type === 'stage') {
+        const card = document.getElementById(`stage-${ev.stage_id}`);
+        if (card) {
+          const indicator = card.querySelector('.status-indicator');
+          const miniBar = card.querySelector('.mini-bar');
+
+          if (ev.status === 'start') {
+            card.classList.add('active');
+            indicator.className = 'status-indicator active';
+            progressEta.textContent = `Running: ${ev.name}...`;
+          } else if (ev.status === 'done') {
+            card.classList.remove('active');
+            card.classList.add('completed');
+            indicator.className = 'status-indicator completed';
+            miniBar.style.width = '100%';
+            completedStages++;
+          } else if (ev.status === 'skipped') {
+            card.classList.remove('active');
+            card.classList.add('skipped');
+            indicator.className = 'status-indicator skipped';
+            miniBar.style.width = '100%';
+          } else if (ev.status === 'error') {
+            card.classList.remove('active');
+            card.classList.add('error');
+            indicator.className = 'status-indicator error';
+          }
         }
-        if (terminalBody) {
-          terminalBody.appendChild(line);
-          terminalBody.scrollTop = terminalBody.scrollHeight;
-        }
 
-        logIdx++;
-
-        // Update mini bar
-        const progress = logIdx / stage.logs.length;
-        miniBar.style.width = `${progress * 100}%`;
-
-        // Update overall progress
-        const overallPct = ((stageIdx + progress) / stageData.length) * 100;
-        overallProgress.style.width = `${overallPct}%`;
-        progressPercent.textContent = `${Math.round(overallPct)}%`;
+        const pct = Math.min(100, Math.round((completedStages / REAL_STAGE_COUNT) * 100));
+        overallProgress.style.width = `${pct}%`;
+        progressPercent.textContent = `${pct}%`;
       }
-    }, logInterval);
 
-    // Complete after duration
-    setTimeout(() => {
-      clearInterval(logTimer);
+      if (ev.type === 'done') {
+        overallProgress.style.width = '100%';
+        progressPercent.textContent = '100%';
+        progressEta.textContent = 'Complete';
+        eventSource.close();
+        populateResults(ev.result);
+        setTimeout(() => switchScreen('result'), 800);
+      }
 
-      // Ensure bar fills
-      miniBar.style.width = '100%';
+      if (ev.type === 'error') {
+        progressEta.textContent = `Error: ${ev.message}`;
+        eventSource.close();
+      }
+    };
 
-      // Mark completed
-      card.classList.remove('active');
-      card.classList.add('completed');
-      indicator.className = 'status-indicator completed';
-
-      // Next stage
-      processStage(stageIdx + 1);
-    }, stage.duration);
-  }
-
-  function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    eventSource.onerror = () => {
+      progressEta.textContent = 'Connection lost — check server logs.';
+      eventSource.close();
+    };
   }
 
   // ================================================================
-  //  RESULT SCREEN
+  //  RESULT SCREEN — populated from real pipeline output
   // ================================================================
+  function formatSize(bytes) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${bytes} B`;
+  }
 
-  // Viewer tab buttons
+  function populateResults(result) {
+    if (!result) return;
+
+    const timeEl = document.getElementById('result-time');
+    const pointsEl = document.getElementById('result-points');
+    const facesEl = document.getElementById('result-faces');
+    const wtEl = document.getElementById('result-watertight');
+
+    if (timeEl) timeEl.textContent = `${result.total_time.toFixed(1)}s`;
+    if (pointsEl) pointsEl.textContent = result.point_count != null
+      ? result.point_count.toLocaleString() : '—';
+    if (facesEl) facesEl.textContent = result.mesh_faces != null
+      ? result.mesh_faces.toLocaleString() : '—';
+    if (wtEl) wtEl.textContent = result.watertight ? 'Yes' : 'No';
+
+    renderVolumeTable(result.volumes || [], result.scale);
+    renderOutputFiles(result.files || []);
+  }
+
+  function renderVolumeTable(rows, scale) {
+    const tbody = document.querySelector('#volume-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      const tagClass = row.is_ref ? 'ref' : 'obj';
+      const tagLabel = row.is_ref ? 'ArUco Ref' : 'Object';
+      tr.innerHTML = `
+        <td><span class="object-tag ${tagClass}">${tagLabel}</span></td>
+        <td>${row.size_x_cm.toFixed(2)} cm</td>
+        <td>${row.size_y_cm.toFixed(2)} cm</td>
+        <td>${row.size_z_cm.toFixed(2)} cm</td>
+        <td><strong>${row.real_vol_cm3.toFixed(1)}</strong></td>
+        <td><span class="method-badge">${row.method}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const scaleWrapper = document.querySelector('.scale-info');
+    if (scaleWrapper) {
+      if (scale) {
+        scaleWrapper.style.display = '';
+        const formulas = scaleWrapper.querySelectorAll('.scale-formula code');
+        if (formulas[0]) {
+          formulas[0].textContent =
+            `k = V_real / V_mesh = ${scale.ref_real_vol_cm3.toFixed(2)} / ${scale.ref_mesh_vol.toFixed(6)} = ${scale.k.toFixed(2)} cm³/unit³`;
+        }
+        if (formulas[1]) {
+          formulas[1].textContent = `s = k^(1/3) = ${scale.linear_scale.toFixed(3)} cm/unit`;
+        }
+      } else {
+        scaleWrapper.style.display = 'none';
+      }
+    }
+  }
+
+  function buildFileTreeData(files) {
+    const root = {};
+    files.forEach(f => {
+      const parts = f.path.split('/');
+      let node = root;
+      parts.forEach((part, i) => {
+        if (i === parts.length - 1) {
+          node.__files = node.__files || [];
+          node.__files.push({ name: part, size: f.size });
+        } else {
+          node[part] = node[part] || {};
+          node = node[part];
+        }
+      });
+    });
+    return root;
+  }
+
+  function renderFileTreeNode(node) {
+    let html = '';
+    Object.keys(node).filter(k => k !== '__files').sort().forEach(folder => {
+      html += `
+        <div class="file-folder open">
+          <div class="folder-header">
+            <i class="fas fa-chevron-down"></i>
+            <i class="fas fa-folder-open"></i>
+            <span>${folder}/</span>
+          </div>
+          <div class="folder-children">${renderFileTreeNode(node[folder])}</div>
+        </div>`;
+    });
+    (node.__files || []).sort((a, b) => a.name.localeCompare(b.name)).forEach(f => {
+      html += `<div class="file-item"><i class="fas fa-file"></i> <span>${f.name}</span> <span class="file-size">${formatSize(f.size)}</span></div>`;
+    });
+    return html;
+  }
+
+  function renderOutputFiles(files) {
+    const container = document.querySelector('.file-tree');
+    if (!container) return;
+
+    if (files.length === 0) {
+      container.innerHTML = '<p class="section-desc">No output files.</p>';
+      return;
+    }
+
+    const tree = buildFileTreeData(files);
+    container.innerHTML = `
+      <div class="file-folder open">
+        <div class="folder-header">
+          <i class="fas fa-chevron-down"></i>
+          <i class="fas fa-folder-open"></i>
+          <span>output/</span>
+        </div>
+        <div class="folder-children">${renderFileTreeNode(tree)}</div>
+      </div>`;
+
+    bindFolderToggles();
+  }
+
+  function bindFolderToggles() {
+    document.querySelectorAll('.folder-header').forEach(header => {
+      header.addEventListener('click', () => {
+        const folder = header.closest('.file-folder');
+        const children = folder.querySelector('.folder-children');
+        const isOpen = folder.classList.toggle('open');
+        const chevron = header.querySelector('i:first-child');
+        const folderIcon = header.querySelector('i:nth-child(2)');
+        chevron.className = isOpen ? 'fas fa-chevron-down' : 'fas fa-chevron-right';
+        folderIcon.className = isOpen ? 'fas fa-folder-open' : 'fas fa-folder';
+        if (children) children.style.display = isOpen ? 'block' : 'none';
+      });
+    });
+  }
+
+  // Viewer tab buttons (placeholder 3D viewer — see hero-visual for real geometry)
   viewerBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       viewerBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      // Change the wireframe display to show different visuals
       const wireframeDisplay = document.getElementById('wireframe-display');
       const view = btn.dataset.view;
 
-      // Simple animation to indicate view switching
       wireframeDisplay.style.opacity = '0';
       wireframeDisplay.style.transform = 'scale(0.95)';
       setTimeout(() => {
@@ -490,67 +496,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Folder toggles
-  document.querySelectorAll('.folder-header').forEach(header => {
-    header.addEventListener('click', () => {
-      const folder = header.closest('.file-folder');
-      folder.classList.toggle('open');
-      const chevron = header.querySelector('i:first-child');
-      const folderIcon = header.querySelector('i:nth-child(2)');
-      if (folder.classList.contains('open')) {
-        chevron.className = 'fas fa-chevron-down';
-        folderIcon.className = 'fas fa-folder-open';
-      } else {
-        chevron.className = 'fas fa-chevron-right';
-        folderIcon.className = 'fas fa-folder';
-      }
-    });
-  });
-
-  // File tree visibility
-  document.querySelectorAll('.file-folder').forEach(folder => {
-    const children = folder.querySelector('.folder-children');
-    if (children && !folder.classList.contains('open')) {
-      children.style.display = 'none';
-    }
-  });
-
-  // Observe folder open/close
-  const folderObserver = new MutationObserver(mutations => {
-    mutations.forEach(mutation => {
-      if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-        const folder = mutation.target;
-        const children = folder.querySelector('.folder-children');
-        if (children) {
-          children.style.display = folder.classList.contains('open') ? 'block' : 'none';
-        }
-      }
-    });
-  });
-
-  document.querySelectorAll('.file-folder').forEach(folder => {
-    folderObserver.observe(folder, { attributes: true });
-  });
-
   // Restart button
   resultRestartBtn.addEventListener('click', () => {
     uploadedFiles = [];
+    currentJobId = null;
     renderPreviews();
     switchScreen('input');
   });
 
-  // Download button (demo — just a notification)
+  // Download button — real output archive from the finished job
   resultDownloadBtn.addEventListener('click', () => {
-    const btn = resultDownloadBtn;
-    const origText = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check"></i> <span>Demo — No actual download</span>';
-    btn.style.borderColor = 'var(--c-success)';
-    btn.style.color = 'var(--c-success)';
-    setTimeout(() => {
-      btn.innerHTML = origText;
-      btn.style.borderColor = '';
-      btn.style.color = '';
-    }, 2000);
+    if (!currentJobId) return;
+    window.location.href = `/api/jobs/${currentJobId}/download`;
   });
 
   // ================================================================
